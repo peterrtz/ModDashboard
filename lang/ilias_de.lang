@@ -109,3 +109,4 @@ cfg_personal_own#:#Eigene Links (höchstens %d, aus Objekten mit Lesezugriff)
 cfg_personal_info#:#Ohne Auswahl gibt es keine persönliche Leiste. Favoriten nur anbieten, wenn der Favoriten-Block auf dem Dashboard abgeschaltet ist – sonst erscheinen sie doppelt. Gespeichert wird in den Nutzereinstellungen; Zugriffsrechte werden bei jeder Anzeige geprüft.
 msg_save_denied#:#Nicht gespeichert: Dafür fehlt das Schreibrecht auf „Plugins“ in der Administration, oder die Anfrage kam nicht aus dem Formular. Bitte das Formular neu laden und erneut speichern.
 msg_input_invalid#:#Die Eingabe enthält einen Wert außerhalb der Auswahl. Es wurde nichts gespeichert.
+msg_read_only#:#Nur Ansicht: Zum Speichern fehlt das Schreibrecht auf „Plugins“ in der Administration. Die Rollensuche ist ohne Schreibrecht abgeschaltet.

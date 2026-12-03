@@ -82,6 +82,9 @@ class ilModDashboardConfigGUI extends ilPluginConfigGUI implements ilCtrlSecurit
             }
         }
 
+        if (!$this->mayWrite()) {
+            $DIC->ui()->mainTemplate()->setOnScreenMessage('info', $this->getPluginObject()->txt('msg_read_only'));
+        }
         $DIC->ui()->mainTemplate()->setContent($DIC->ui()->renderer()->render($form));
     }
 

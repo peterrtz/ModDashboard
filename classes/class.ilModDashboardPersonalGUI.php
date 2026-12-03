@@ -183,7 +183,8 @@ class ilModDashboardPersonalGUI implements ilCtrlSecurityInterface
             }
             $obj = ilObject::_lookupObjId($ref);
             $type = ilObject::_lookupType($obj);
-            if (in_array($type, self::SKIP_TYPES, true) || !$access->checkAccess('read', '', $ref)) {
+            if (in_array($type, self::SKIP_TYPES, true) || !ilModDashboardPlugin::isLinkableType($type)
+                || !$access->checkAccess('read', '', $ref)) {
                 continue;
             }
             // Ort: der Kurs bzw. die Gruppe, aus der das Objekt stammt, sonst das übergeordnete Objekt
