@@ -1,8 +1,28 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.3.1 – 2026-12-03
 
+Sicherheitsupdate. Allen Installationen mit 1.3.0 wird das Update empfohlen.
+
+- **Behoben – Skript-Einschleusung über Titel:** Objekt-, Kurs- und Rollentitel gingen unmaskiert in
+  die Auswahlliste unter „Anpassen“, in die Rollenauswahl und in die Rollensuche der Konfiguration.
+  Ein Titel mit HTML (über die Titelmaske nicht möglich, über Importe schon) wäre dort ausgeführt
+  worden. Alle fremden Texte werden jetzt maskiert.
+- **Behoben – Speichern ohne Sitzungs-Token:** Ein direkter Aufruf mit `cmd=save` wurde ohne Token
+  angenommen; ein präparierter Link konnte die persönliche Leiste leeren oder die Konfiguration
+  zurücksetzen (danach ließ sich das Konfigurationsformular nicht mehr öffnen). Speichern jetzt nur
+  als POST mit Token und nicht leerem Formular; zusätzlich `ilCtrlSecurityInterface`.
+- **Behoben – Icon-Bereinigung umgehbar:** Eine präparierte SVG-Datei in `icons-custom/` konnte Skript
+  ausführen (Präfix am Wurzelelement plus CDATA) oder eine fremde Adresse laden (CSS-Escape für
+  `url(`). Icons werden jetzt neu aufgebaut statt bereinigt; Attributwerte nur aus erlaubten Zeichen.
+- Konfiguration speichern und Rollensuche nur mit Schreibrecht auf „Plugins“ in der Administration.
+- Robuster: beschädigte Einstellungen fallen auf den Standard zurück; manipulierte Formularwerte
+  führen zu einer Meldung statt zu einer Fehlerseite; gespeichert werden nur Werte aus den Auswahllisten.
+- Titel mit geschweiften Klammern (`{…}`) werden unverändert angezeigt statt ersetzt oder entfernt.
+- Fremde Adressen bei eigenen Links erhalten `rel="noopener noreferrer"`.
+- „Anpassen“ lädt für die Auswahl nur noch die IDs der Kursinhalte, nicht alle Objektdaten.
 - Konfiguration: fehlender Punkt nach der Icon-Liste bei „Eigene Links“ ergänzt.
+- Update: `php cli/setup.php build` erforderlich, danach „Aktualisieren“ und „Sprachen neu laden“.
 
 ## 1.3.0 – 2026-11-10
 
