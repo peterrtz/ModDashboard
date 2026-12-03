@@ -186,6 +186,8 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
         foreach ($quick as $q) {
             $tpl->setCurrentBlock('quick');
             $tpl->setVariable('Q_HREF', $this->esc($q['href']));
+            // Fremde Adressen (nur eigene Links der Administration): keine Referrer-Weitergabe, kein window.opener
+            $tpl->setVariable('Q_REL', parse_url($q['href'], PHP_URL_HOST) !== null ? ' rel="noopener noreferrer"' : '');
             $tpl->setVariable('Q_ICON', $this->icon($q['icon']));
             $tpl->setVariable('Q_LABEL', $this->esc($q['label']));
             $tpl->parseCurrentBlock();
@@ -532,6 +534,6 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
 
     private function esc(string $s): string
     {
-        return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return ilModDashboardPlugin::esc($s);
     }
 }
