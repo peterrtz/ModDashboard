@@ -187,7 +187,9 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
             $tpl->setCurrentBlock('quick');
             $tpl->setVariable('Q_HREF', $this->esc($q['href']));
             // Fremde Adressen (nur eigene Links der Administration): keine Referrer-Weitergabe, kein window.opener
-            $tpl->setVariable('Q_REL', parse_url($q['href'], PHP_URL_HOST) !== null ? ' rel="noopener noreferrer"' : '');
+            $host = parse_url($q['href'], PHP_URL_HOST);
+            $foreign = is_string($host) && strcasecmp($host, (string) parse_url(ILIAS_HTTP_PATH, PHP_URL_HOST)) !== 0;
+            $tpl->setVariable('Q_REL', $foreign ? ' rel="noopener noreferrer"' : '');
             $tpl->setVariable('Q_ICON', $this->icon($q['icon']));
             $tpl->setVariable('Q_LABEL', $this->esc($q['label']));
             $tpl->parseCurrentBlock();
@@ -210,14 +212,13 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
     private function history(Container $dic, bool $lp_global): array
     {
         $usr = $dic->user()->getId();
-        $def = $dic['objDefinition'];
         $plugins = $dic['component.repository'];
         $items = [];
         foreach ($dic['ilNavigationHistory']->getItems() as $it) {
             $ref = (int) $it['ref_id'];
             $type = (string) $it['type'];
             // getClassName() leer: Typ unbekannt, z. B. Objekt eines deinstallierten Plugins
-            if (isset($items[$ref]) || in_array($type, self::SKIP_TYPES, true) || $def->getClassName($type) === ''
+            if (isset($items[$ref]) || in_array($type, self::SKIP_TYPES, true) || !ilModDashboardPlugin::isLinkableType($type)
                 || !$dic->access()->checkAccess('read', '', $ref)) {
                 continue;
             }
@@ -468,7 +469,7 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
             }
             $obj = ilObject::_lookupObjId($ref);
             $type = ilObject::_lookupType($obj);
-            if (in_array($type, self::SKIP_TYPES, true) && $type !== 'cat') {
+            if ((in_array($type, self::SKIP_TYPES, true) && $type !== 'cat') || !ilModDashboardPlugin::isLinkableType($type)) {
                 continue;
             }
             $out[] = [
