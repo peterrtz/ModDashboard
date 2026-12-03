@@ -11,10 +11,11 @@ use ILIAS\UI\Component\Input\Container\Form\Standard as Form;
  * Persönliche Leiste anpassen: Nutzer schalten Favoriten und eigene Links ein oder aus und
  * wählen bis zu vier eigene Links aus Objekten, auf die sie zugreifen können.
  * Gespeichert wird in den Nutzereinstellungen (usr_pref), nicht in eigenen Tabellen.
+ * Speichern nur als POST mit Sitzungs-Token; Titel fremder Objekte werden vor der Ausgabe maskiert.
  *
  * @ilCtrl_isCalledBy ilModDashboardPersonalGUI: ilUIPluginRouterGUI
  */
-class ilModDashboardPersonalGUI
+class ilModDashboardPersonalGUI implements ilCtrlSecurityInterface
 {
     /** Obergrenzen, damit die Auswahl auch in großen Kursen schnell bleibt */
     private const MAX_CANDIDATES = 300;
@@ -32,6 +33,17 @@ class ilModDashboardPersonalGUI
         $this->pl = $pl;
     }
 
+    /** „save“ ist nie ohne Token erlaubt – weder per GET noch per POST (ilCtrlSecurityInterface) */
+    public function getUnsafeGetCommands(): array
+    {
+        return ['save'];
+    }
+
+    public function getSafePostCommands(): array
+    {
+        return [];
+    }
+
     public function executeCommand(): void
     {
         global $DIC;
@@ -45,8 +57,19 @@ class ilModDashboardPersonalGUI
         $cmd = $DIC->ctrl()->getCmd('show');
         $form = $this->form();
         if ($cmd === 'save') {
-            $form = $form->withRequest($DIC->http()->request());
-            $data = $form->getData();
+            // Zweite, vom Befehlsverteiler unabhängige Prüfung: POST, Token, nicht leeres Formular
+            if (!ilModDashboardPlugin::isTrustedPost()) {
+                $this->toDashboard();
+            }
+            try {
+                $form = $form->withRequest($DIC->http()->request());
+                $data = $form->getData();
+            } catch (InvalidArgumentException $e) {
+                // Manipulierte Eingabe (z. B. fremde ref_id): nichts speichern, Formular neu zeigen
+                $form = $this->form();
+                $data = null;
+                $DIC->ui()->mainTemplate()->setOnScreenMessage('failure', $this->pl->txt('msg_input_invalid'));
+            }
             if ($data !== null) {
                 $prefs = $this->pl->personalPrefs($user);
                 $parts = $this->pl->personalParts();
@@ -58,7 +81,8 @@ class ilModDashboardPersonalGUI
                     $links = [];
                     for ($i = 1; $i <= ilModDashboardPlugin::MAX_PERSONAL_LINKS; $i++) {
                         $v = $data['link' . $i] ?? null;
-                        if ($v !== null && $v !== '') {
+                        // Nur ganze Zahlen; das Auswahlfeld lässt ohnehin nur angebotene Objekte zu
+                        if (is_string($v) && ctype_digit($v) && (int) $v > 0) {
                             $links[] = (int) $v;
                         }
                     }
@@ -135,12 +159,9 @@ class ilModDashboardPersonalGUI
                     continue;
                 }
                 $refs[$ref] = $ref;
-                $nodes = 0;
-                foreach ($tree->getSubTree($tree->getNodeData($ref)) as $node) {
-                    if (++$nodes > self::MAX_NODES) {
-                        break;
-                    }
-                    $refs[(int) $node['child']] ??= $ref;
+                // Nur die IDs laden (ohne Objektdaten) und früh begrenzen
+                foreach (array_slice($tree->getSubTree($tree->getNodeData($ref), false), 0, self::MAX_NODES) as $child) {
+                    $refs[(int) $child] ??= $ref;
                 }
             }
         }
@@ -174,7 +195,8 @@ class ilModDashboardPersonalGUI
             if ($container > 0) {
                 $label .= ' · ' . ilObject::_lookupTitle(ilObject::_lookupObjId($container));
             }
-            $options[(string) $ref] = $label . ')';
+            // Das Auswahlfeld von ILIAS gibt Optionstexte unmaskiert aus – Titel stammen von anderen Nutzern
+            $options[(string) $ref] = ilModDashboardPlugin::esc($label . ')');
         }
         // Gleich lautende Einträge (z. B. Verknüpfungen) unterscheidbar machen
         $counts = array_count_values($options);
