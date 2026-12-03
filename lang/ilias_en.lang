@@ -109,3 +109,4 @@ cfg_personal_own#:#Own links (at most %d, from objects with read access)
 cfg_personal_info#:#Without a selection there is no personal bar. Only offer favourites if the favourites block on the dashboard is switched off – otherwise they appear twice. Stored in the user preferences; access rights are checked on every display.
 msg_save_denied#:#Not saved: write permission on “Plugins” in the administration is missing, or the request did not come from the form. Please reload the form and save again.
 msg_input_invalid#:#The input contains a value outside the offered choices. Nothing was saved.
+msg_read_only#:#View only: write permission on “Plugins” in the administration is required to save. The role search is switched off without write permission.
