@@ -516,6 +516,19 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
         return $out;
     }
 
+    /**
+     * Nur Objekte aus dem Magazin dürfen verlinkt werden – keine Knoten der Administration und keine
+     * Systemobjekte, auch wenn ein gespeicherter Eintrag (z. B. nach einem Datenbankfehler) darauf zeigt.
+     */
+    public static function isLinkableType(string $type): bool
+    {
+        global $DIC;
+        $def = $DIC['objDefinition'];
+        return $type !== '' && $def->getClassName($type) !== ''
+            && !$def->isAdministrationObject($type) && !$def->isSystemObject($type)
+            && !in_array($type, ['root', 'adm', 'rolf', 'usrf', 'objf', 'recf', 'mail', 'itgr'], true);
+    }
+
     /** Lesbarer Typname; Plugin-Typen über ihre eigene Sprachdatei, fehlt sie: „Objekt“ */
     public static function typeName(string $type): string
     {
