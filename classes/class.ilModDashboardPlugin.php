@@ -49,9 +49,12 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     public const CUSTOM_ICON_DIR = 'icons-custom';
     private const ICON_NAME = '/^[a-z0-9][a-z0-9-]{0,63}$/';
     private const ICON_MAX_BYTES = 32768;
-    private const SVG_ELEMENTS = ['svg', 'g', 'path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect'];
+    private const SVG_NS = 'http://www.w3.org/2000/svg';
+    private const SVG_VALUE = '/^[#a-zA-Z0-9\s.,()%+\-]*$/D';
+    private const SVG_MAX_DEPTH = 8;
+    private const SVG_ELEMENTS = ['g', 'path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect'];
     private const SVG_ATTRIBUTES = [
-        'xmlns', 'viewbox', 'width', 'height', 'd', 'fill', 'fill-rule', 'fill-opacity', 'clip-rule', 'stroke',
+        'viewBox', 'width', 'height', 'd', 'fill', 'fill-rule', 'fill-opacity', 'clip-rule', 'stroke',
         'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'opacity',
         'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points', 'transform',
     ];
@@ -81,7 +84,9 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     public function conf(string $key): mixed
     {
         $raw = $this->settings()->get($key, null);
-        return $raw === null ? self::DEFAULTS[$key] : json_decode($raw, true);
+        $value = $raw === null ? null : json_decode($raw, true);
+        // Fehlender, beschädigter oder im Typ abweichender Wert: Standard
+        return $value !== null && gettype($value) === gettype(self::DEFAULTS[$key]) ? $value : self::DEFAULTS[$key];
     }
 
     public function setConf(string $key, mixed $value): void
@@ -91,7 +96,25 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
 
     public function isFormal(): bool
     {
-        return $this->conf('address') === 'sie';
+        return $this->address() === 'sie';
+    }
+
+    /** @return 'du'|'sie' – auch wenn der gespeicherte Wert fehlt oder beschädigt ist */
+    public function address(): string
+    {
+        return $this->conf('address') === 'sie' ? 'sie' : 'du';
+    }
+
+    /**
+     * Gespeicherte Liste, beschränkt auf erlaubte Werte – ein beschädigter Eintrag kann das
+     * Konfigurationsformular so nicht zum Absturz bringen.
+     * @param list<string> $allowed
+     * @return list<string>
+     */
+    public function confList(string $key, array $allowed): array
+    {
+        $stored = $this->conf($key);
+        return array_values(array_intersect($allowed, array_map('strval', is_array($stored) ? $stored : [])));
     }
 
     /** @return list<array{label:string,href:string,icon:string}> */
@@ -195,8 +218,8 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     }
 
     /**
-     * Icon als bereinigtes Inline-SVG; eigene Bibliothek vor mitgelieferten Icons.
-     * Nur Formelemente und Darstellungsattribute bleiben erhalten (kein Skript, keine
+     * Icon als neu aufgebautes Inline-SVG; eigene Bibliothek vor mitgelieferten Icons.
+     * Nur Formelemente und Darstellungsattribute werden übernommen (kein Skript, keine
      * Event-Handler, keine Verweise nach außen). Ohne fill/stroke-Angabe erbt das Icon die Textfarbe.
      */
     public function svg(string $name, string $class): string
@@ -225,44 +248,96 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
         return $this->svg_cache[$key] = $svg;
     }
 
+    /**
+     * Baut das Icon aus der Datei neu auf, statt die Datei zu bereinigen: In die Ausgabe gelangt nur,
+     * was hier ausdrücklich erzeugt wird – erlaubte Formelemente im SVG-Namensraum mit erlaubten
+     * Attributen. Präfixe, fremde Namensräume, Text, CDATA, Kommentare und Entitäten haben keinen Weg hinein.
+     */
     public static function cleanSvg(string $raw, string $class): string
     {
         $doc = new DOMDocument();
-        if ($raw === '' || !@$doc->loadXML($raw, LIBXML_NONET | LIBXML_NOBLANKS)) {
+        if ($raw === '' || strlen($raw) > self::ICON_MAX_BYTES || !@$doc->loadXML($raw, LIBXML_NONET | LIBXML_NOBLANKS)) {
             return '';
         }
         $root = $doc->documentElement;
-        if ($root === null || strtolower($root->localName) !== 'svg') {
+        if ($root === null || !self::isPlainSvgElement($root) || $root->localName !== 'svg') {
             return '';
         }
-        self::cleanNode($root);
-        if (!$root->hasAttribute('fill') && !$root->hasAttribute('stroke')) {
-            $root->setAttribute('fill', 'currentColor');
+        $out = new DOMDocument();
+        $svg = $out->appendChild($out->createElementNS(self::SVG_NS, 'svg'));
+        self::copySvg($root, $svg, $out, 0);
+        if (!$svg->hasAttribute('fill') && !$svg->hasAttribute('stroke')) {
+            $svg->setAttribute('fill', 'currentColor');
         }
-        $root->removeAttribute('width');
-        $root->removeAttribute('height');
-        $root->setAttribute('class', $class);
-        $root->setAttribute('aria-hidden', 'true');
-        $root->setAttribute('focusable', 'false');
-        return (string) $doc->saveXML($root);
+        $svg->removeAttribute('width');
+        $svg->removeAttribute('height');
+        $svg->setAttribute('class', preg_replace('/[^A-Za-z0-9_ -]/', '', $class));
+        $svg->setAttribute('aria-hidden', 'true');
+        $svg->setAttribute('focusable', 'false');
+        return (string) $out->saveXML($svg);
     }
 
-    private static function cleanNode(DOMElement $el): void
+    /** Element ohne Präfix, im SVG-Namensraum oder ohne Namensraum */
+    private static function isPlainSvgElement(DOMElement $el): bool
     {
-        foreach (iterator_to_array($el->attributes) as $attr) {
-            $name = strtolower($attr->nodeName);
-            $value = strtolower($attr->nodeValue ?? '');
-            if (!in_array($name, self::SVG_ATTRIBUTES, true) || str_contains($value, 'url(') || str_contains($value, 'javascript:')) {
-                $el->removeAttributeNode($attr);
+        return ($el->prefix === null || $el->prefix === '')
+            && ($el->namespaceURI === null || $el->namespaceURI === '' || $el->namespaceURI === self::SVG_NS);
+    }
+
+    private static function copySvg(DOMElement $from, DOMElement $to, DOMDocument $out, int $depth): void
+    {
+        foreach ($from->attributes as $attr) {
+            $name = $attr->nodeName === 'viewBox' ? 'viewBox' : $attr->nodeName;
+            $value = (string) $attr->nodeValue;
+            // Werte nur aus Zeichen, die Pfaddaten, Zahlen, Farbnamen, #hex und Transformationen brauchen:
+            // kein Backslash, kein Anführungszeichen, kein ":" oder "/" – damit weder url() noch CSS-Escapes.
+            if (in_array($name, self::SVG_ATTRIBUTES, true)
+                && preg_match(self::SVG_VALUE, $value) === 1 && !str_contains(strtolower($value), 'url(')) {
+                $to->setAttribute($name, $value);
             }
         }
-        foreach (iterator_to_array($el->childNodes) as $child) {
-            if ($child instanceof DOMElement && in_array(strtolower($child->localName), self::SVG_ELEMENTS, true)) {
-                self::cleanNode($child);
-            } elseif (!($child instanceof DOMText && $el->localName !== 'svg')) {
-                $el->removeChild($child);
+        if ($depth >= self::SVG_MAX_DEPTH) {
+            return;
+        }
+        foreach ($from->childNodes as $child) {
+            if ($child instanceof DOMElement && self::isPlainSvgElement($child)
+                && in_array($child->localName, self::SVG_ELEMENTS, true)) {
+                self::copySvg($child, $to->appendChild($out->createElementNS(self::SVG_NS, $child->localName)), $out, $depth + 1);
             }
         }
+    }
+
+    /**
+     * Maskiert Text für HTML (Inhalt und Attribute). Zusätzlich wird "{" neutralisiert, damit die
+     * Template-Klasse von ILIAS Nutzertext wie "{PLATZHALTER}" weder ersetzt noch entfernt.
+     */
+    public static function esc(string $s): string
+    {
+        return str_replace('{', '&#123;', htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    }
+
+    /**
+     * Schreibende Kommandos nur als POST mit gültigem Sitzungs-Token (rtoken) und nicht leerem Formular.
+     * ILIAS prüft das Token nur auf dem Weg über cmd=post; ein direkter Aufruf mit cmd=save käme sonst
+     * ohne Token durch. Diese Prüfung gilt unabhängig vom Weg.
+     */
+    public static function isTrustedPost(): bool
+    {
+        global $DIC;
+        $request = $DIC->http()->request();
+        $body = $request->getParsedBody();
+        if (strtoupper($request->getMethod()) !== 'POST' || !is_array($body) || $body === []) {
+            return false;
+        }
+        $query = $DIC->http()->wrapper()->query();
+        if (!$query->has(ilCtrlInterface::PARAM_CSRF_TOKEN)) {
+            return false;
+        }
+        $sent = $query->retrieve(
+            ilCtrlInterface::PARAM_CSRF_TOKEN,
+            $DIC->refinery()->byTrying([$DIC->refinery()->kindlyTo()->string(), $DIC->refinery()->always('')])
+        );
+        return is_string($sent) && $sent !== '' && (new ilCtrlTokenRepository())->getToken()->verifyWith($sent);
     }
 
     /** @return list<int> alle konfigurierten Rollen (global und lokal); leer = für alle anzeigen */
@@ -308,8 +383,16 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
             return '';
         }
         $container = $DIC->rbac()->review()->getObjectOfRole($role_id);
-        return ilObjRole::_getTranslation(ilObject::_lookupTitle($role_id))
-            . ' – ' . ($container ? ilObject::_lookupTitle($container) : '?') . ' [' . $role_id . ']';
+        // Die Vorschlagsliste des Tag-Felds setzt den Text als HTML ein: Markup-Zeichen aus fremden Titeln ersetzen
+        return self::plainLabel(ilObjRole::_getTranslation(ilObject::_lookupTitle($role_id))
+            . ' – ' . ($container ? ilObject::_lookupTitle($container) : '?')) . ' [' . $role_id . ']';
+    }
+
+    /** Text ohne Zeichen, aus denen HTML-Elemente oder Template-Platzhalter entstehen könnten */
+    public static function plainLabel(string $s): string
+    {
+        $s = preg_replace('/[\x00-\x1f\x7f]+/u', ' ', $s) ?? '';
+        return str_replace(['<', '>', '{', '}'], ['‹', '›', '(', ')'], $s);
     }
 
     /**
@@ -432,7 +515,6 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
         return $out;
     }
 
-    /** @return list<string> 'favourites' und/oder 'own', soweit freigegeben und verfügbar */
     /** Lesbarer Typname; Plugin-Typen über ihre eigene Sprachdatei, fehlt sie: „Objekt“ */
     public static function typeName(string $type): string
     {
@@ -443,6 +525,7 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
         return str_starts_with($tname, '-') && str_ends_with($tname, '-') ? $DIC->language()->txt('object') : $tname;
     }
 
+    /** @return list<string> 'favourites' und/oder 'own', soweit freigegeben und verfügbar */
     public function personalParts(): array
     {
         $parts = array_values(array_intersect(['favourites', 'own'], (array) $this->conf('personal')));

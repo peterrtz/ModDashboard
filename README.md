@@ -174,18 +174,36 @@ Der Ordner bleibt bei `git pull` unangetastet, solange die Dateien nicht ins Rep
 
 ## Sicherheit
 
-- Ausgaben laufen durch `htmlspecialchars`; Objekte nur mit Leserecht.
-- Links aus der Navigationshistorie werden nur übernommen, wenn sie relativ sind oder
-  auf den eigenen Host zeigen; sonst erzeugt das Plugin den Permalink selbst.
-  `javascript:`, `data:` und protokoll-relative Adressen werden verworfen.
-- Eigene Links: nur relativ oder http(s).
-- Persönliche Leiste: Nutzer können nur Objekte aus der angebotenen Auswahl speichern; bei jeder
-  Anzeige wird das Leserecht neu geprüft, Objekte im Papierkorb erscheinen nicht.
-- Eigene Farben: nur Werte im Format `#RRGGBB` (geprüft), ausgegeben als CSS-Variablen am
+- **Ausgaben:** Jeder Text, der nicht aus den Sprachdateien des Plugins stammt (Titel, Namen, Links),
+  wird für HTML maskiert – im Willkommensbereich, in der Auswahlliste unter „Anpassen“, in der
+  Rollenauswahl und in der Rollensuche der Konfiguration. Geschweifte Klammern werden zusätzlich
+  neutralisiert, damit die Template-Klasse von ILIAS Nutzertext nicht als Platzhalter behandelt.
+- **Zugriff:** Objekte erscheinen nur mit Leserecht; es wird bei jeder Anzeige neu geprüft,
+  Objekte im Papierkorb erscheinen nicht.
+- **Speichern:** Schreibende Aufrufe („Anpassen“, Konfiguration) werden nur als POST mit gültigem
+  Sitzungs-Token und nicht leerem Formular angenommen – unabhängig davon, über welchen Weg der
+  Aufruf kommt. Beide Klassen melden „save“ zusätzlich über `ilCtrlSecurityInterface` als
+  token-pflichtig an. Ein Link oder eine fremde Seite kann damit nichts speichern oder zurücksetzen.
+- **Konfiguration:** Speichern und Rollensuche verlangen Schreibrecht auf „Plugins“ in der
+  Administration (ILIAS selbst verlangt für die Plugin-Verwaltung nur Leserecht). Gespeichert werden
+  nur Werte aus den angebotenen Auswahllisten; beschädigte Einträge fallen auf den Standard zurück.
+- **Links:** Aus der Navigationshistorie nur relative Adressen oder solche auf den eigenen Host;
+  sonst erzeugt das Plugin den Permalink selbst. `javascript:`, `data:`, protokoll-relative Adressen
+  und Steuerzeichen werden verworfen. Eigene Links der Administration: nur relativ oder http(s);
+  fremde Adressen erhalten `rel="noopener noreferrer"`.
+- **Persönliche Leiste:** Nutzer können nur Objekte aus der angebotenen Auswahl speichern.
+- **Farben:** nur Werte im Format `#RRGGBB` (geprüft), ausgegeben als CSS-Variablen am
   Willkommensbereich – keine freie CSS-Eingabe.
-- Icons (auch eigene) werden vor dem Ausliefern bereinigt: keine Skripte, Event-Handler,
-  Links oder externen Verweise; keine Verbindung zu Icon-Diensten.
-- Fehler im Plugin werden geloggt; das Dashboard erscheint dann ohne Willkommensbereich.
+- **Icons (auch eigene):** Das Plugin gibt keine Datei unverändert aus, sondern baut jedes Icon neu
+  auf: nur Formelemente (`path`, `circle`, `rect` …) im SVG-Namensraum und Darstellungsattribute,
+  deren Werte ausschließlich aus Ziffern, Buchstaben und `# . , ( ) % + -` bestehen. Skripte,
+  Event-Handler, Text, CDATA, Kommentare, Präfixe, fremde Namensräume, `url(…)` und CSS-Escapes haben
+  keinen Weg in die Ausgabe; es entsteht keine Verbindung zu fremden Servern.
+- **Fehler** im Plugin werden geloggt; das Dashboard erscheint dann ohne Willkommensbereich.
+
+Geprüft wurde das mit automatisierten Tests gegen den Kerncode von ILIAS und im Browser
+(u. a. 20.000 erzeugte Angriffs-SVGs, rund 1.200 Link-Varianten). Sicherheitslücken bitte
+vertraulich melden – siehe [SECURITY.md](SECURITY.md).
 
 ## Hinweise
 
@@ -216,6 +234,12 @@ weil die Seitenleiste auf dem Handy erst weit unten kommt. Wird der Willkommensb
 per Rollen ausgeblendet, zeigt ILIAS wieder den Seitentitel „Dashboard“.
 
 ## Update-Hinweise
+
+- **Auf 1.3.1 (Sicherheitsupdate):** keine neuen Klassen, aber beide Formularklassen melden sich
+  jetzt als token-pflichtig an. Nach dem Einspielen `php cli/setup.php build`, danach in der
+  Plugin-Verwaltung „Aktualisieren“ und „Sprachen neu laden“ (oder `php cli/setup.php update`).
+  Wer die Konfiguration pflegt,
+  braucht ab jetzt Schreibrecht auf „Plugins“ in der Administration.
 
 - **Auf 1.3.0:** neue Klasse für die Seite „Anpassen“. Nach dem Einspielen `composer dump-autoload`
   und `php cli/setup.php build`, danach in der Plugin-Verwaltung „Aktualisieren“ und „Sprachen
