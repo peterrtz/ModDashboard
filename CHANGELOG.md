@@ -18,6 +18,9 @@ Sicherheitsupdate. Allen Installationen mit 1.3.0 wird das Update empfohlen.
 - Konfiguration speichern und Rollensuche nur mit Schreibrecht auf „Plugins“ in der Administration.
 - Robuster: beschädigte Einstellungen fallen auf den Standard zurück; manipulierte Formularwerte
   führen zu einer Meldung statt zu einer Fehlerseite; gespeichert werden nur Werte aus den Auswahllisten.
+- Leiste und Auswahl unter „Anpassen“ verlinken nur noch Objekte aus dem Magazin, keine Knoten der
+  Administration – auch dann nicht, wenn ein gespeicherter Eintrag darauf zeigt.
+- Konfiguration ohne Schreibrecht: Hinweis „Nur Ansicht“ schon beim Öffnen.
 - Titel mit geschweiften Klammern (`{…}`) werden unverändert angezeigt statt ersetzt oder entfernt.
 - Fremde Adressen bei eigenen Links erhalten `rel="noopener noreferrer"`.
 - „Anpassen“ lädt für die Auswahl nur noch die IDs der Kursinhalte, nicht alle Objektdaten.
