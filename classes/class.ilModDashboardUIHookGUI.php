@@ -187,7 +187,9 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
             $tpl->setCurrentBlock('quick');
             $tpl->setVariable('Q_HREF', $this->esc($q['href']));
             // Fremde Adressen (nur eigene Links der Administration): keine Referrer-Weitergabe, kein window.opener
-            $tpl->setVariable('Q_REL', parse_url($q['href'], PHP_URL_HOST) !== null ? ' rel="noopener noreferrer"' : '');
+            $host = parse_url($q['href'], PHP_URL_HOST);
+            $foreign = is_string($host) && strcasecmp($host, (string) parse_url(ILIAS_HTTP_PATH, PHP_URL_HOST)) !== 0;
+            $tpl->setVariable('Q_REL', $foreign ? ' rel="noopener noreferrer"' : '');
             $tpl->setVariable('Q_ICON', $this->icon($q['icon']));
             $tpl->setVariable('Q_LABEL', $this->esc($q['label']));
             $tpl->parseCurrentBlock();
