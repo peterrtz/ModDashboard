@@ -12,7 +12,7 @@ use ILIAS\UI\URLBuilder;
 
 /**
  * Konfiguration: Zielgruppe (globale und lokale Rollen), Anrede, Seitentitel, Farben, Bereiche,
- * Weitermachen, Schnellzugriffe mit eigenen Links und Icons, persönliche Leiste.
+ * Weitermachen, besondere Tage, Schnellzugriffe mit eigenen Links und Icons, persönliche Leiste.
  * Speichern und Rollensuche nur mit Schreibrecht auf die Plugin-Verwaltung; Speichern nur als POST
  * mit Sitzungs-Token. Fremde Titel (Rollen, Kurse) werden vor der Ausgabe maskiert.
  *
@@ -73,6 +73,9 @@ class ilModDashboardConfigGUI extends ilPluginConfigGUI implements ilCtrlSecurit
                     (array) ($data['content']['resume_types'] ?? [])
                 )));
                 $pl->setConf('resume_empty', ($data['content']['resume_empty'] ?? '') === 'hide' ? 'hide' : 'hint');
+                $pl->setConf('days_on', (bool) ($data['days']['days_on'] ?? false));
+                $pl->setConf('days', array_values(array_intersect(ilModDashboardPlugin::SPECIAL_DAYS, (array) ($data['days']['days'] ?? []))));
+                $pl->setConf('days_custom', trim((string) ($data['days']['days_custom'] ?? '')));
                 $pl->setConf('quick', array_values(array_intersect(self::QUICK, (array) ($data['quick']['quick'] ?? []))));
                 $pl->setConf('custom', trim((string) ($data['quick']['custom'] ?? '')));
                 $pl->setConf('icon_library', (bool) ($data['quick']['icon_library'] ?? false));
@@ -198,12 +201,25 @@ class ilModDashboardConfigGUI extends ilPluginConfigGUI implements ilCtrlSecurit
         }
         $resume_types = $pl->resumeTypeOptions();
 
+        $fits = $DIC->refinery()->custom()->constraint(
+            fn($v) => ilModDashboardPlugin::fits(trim((string) $v)),
+            fn($txt, $v) => $pl->txt('cfg_too_long')
+        );
         $custom_check = $DIC->refinery()->custom()->constraint(
             fn($v) => $pl->invalidCustomLines((string) $v) === [],
             fn($txt, $v) => sprintf($pl->txt('cfg_custom_invalid'), implode(', ', $pl->invalidCustomLines((string) $v)))
         );
 
-        // Vier Abschnitte: Wer sieht es – wie spricht es an – was zeigt es – wohin führt es
+        $days = [];
+        foreach (ilModDashboardPlugin::SPECIAL_DAYS as $key) {
+            $days[$key] = substr($key, 3, 2) . '.' . substr($key, 1, 2) . '. – ' . $pl->txt('day_' . $key);
+        }
+        $days_check = $DIC->refinery()->custom()->constraint(
+            fn($v) => $pl->invalidDayLines((string) $v) === [],
+            fn($txt, $v) => sprintf($pl->txt('cfg_days_invalid'), implode(', ', $pl->invalidDayLines((string) $v)))
+        );
+
+        // Abschnitte: Wer sieht es – wie spricht es an – was zeigt es – wohin führt es
         return $DIC->ui()->factory()->input()->container()->form()->standard(
             $DIC->ctrl()->getFormAction($this, 'save'),
             [
@@ -238,11 +254,21 @@ class ilModDashboardConfigGUI extends ilPluginConfigGUI implements ilCtrlSecurit
                         ->withOption('hide', $pl->txt('cfg_resume_empty_hide'), $pl->txt('cfg_resume_empty_hide_info'))
                         ->withValue($pl->conf('resume_empty') === 'hide' ? 'hide' : 'hint'),
                 ], $pl->txt('cfg_sec_content')),
+                'days' => $f->section([
+                    'days_on' => $f->checkbox($pl->txt('cfg_days_on'), $pl->txt('cfg_days_on_info'))
+                        ->withValue((bool) $pl->conf('days_on')),
+                    'days' => $f->multiSelect($pl->txt('cfg_days'), $days, $pl->txt('cfg_days_info'))
+                        ->withValue($pl->confList('days', ilModDashboardPlugin::SPECIAL_DAYS)),
+                    'days_custom' => $f->textarea($pl->txt('cfg_days_custom'), sprintf($pl->txt('cfg_days_custom_info'), ilModDashboardPlugin::MAX_DAY_TEXT))
+                        ->withValue((string) $pl->conf('days_custom'))
+                        ->withAdditionalTransformation($fits)->withAdditionalTransformation($days_check),
+                ], $pl->txt('cfg_sec_days')),
                 'quick' => $f->section([
                     'quick' => $f->multiSelect($pl->txt('cfg_quick'), $opts('cfg_q_', self::QUICK), $pl->txt('cfg_quick_info'))
                         ->withValue($pl->confList('quick', self::QUICK)),
                     'custom' => $f->textarea($pl->txt('cfg_custom'), $custom_info)
-                        ->withValue((string) $pl->conf('custom'))->withAdditionalTransformation($custom_check),
+                        ->withValue((string) $pl->conf('custom'))
+                        ->withAdditionalTransformation($fits)->withAdditionalTransformation($custom_check),
                 ] + ($pl->hasPhosphorLibrary() ? [
                     'icon_library' => $f->checkbox($pl->txt('cfg_icon_library'), sprintf($pl->txt('cfg_icon_library_info'), ilModDashboardPlugin::PHOSPHOR_URL))
                         ->withValue((bool) $pl->conf('icon_library')),
