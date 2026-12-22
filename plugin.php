@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 $id = "moddash";
-$version = "1.3.1";
+$version = "1.4.0";
 $ilias_min_version = "10.0";
 $ilias_max_version = "10.999";
 $responsible = "Peter Reichartz";

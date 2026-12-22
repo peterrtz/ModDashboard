@@ -33,6 +33,20 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     public const MAX_PERSONAL_LINKS = 4;
     public const PERSONAL_PREF = 'moddash_personal';
 
+    /**
+     * Mitgelieferte besondere Tage: "d" + Monat + Tag, Name in der Sprachdatei (day_dMMTT).
+     * Nur feste Termine; bewegliche trägt die Administration als eigene Tage mit Jahr ein.
+     */
+    public const SPECIAL_DAYS = [
+        'd0124', 'd0127', 'd0211', 'd0221', 'd0308', 'd0321', 'd0407', 'd0422',
+        'd0423', 'd0428', 'd0503', 'd0509', 'd0512', 'd0523', 'd0605', 'd0614',
+        'd0620', 'd0812', 'd0908', 'd0917', 'd0920', 'd0921', 'd1003', 'd1005',
+        'd1010', 'd1116', 'd1120', 'd1125', 'd1203', 'd1205', 'd1210',
+    ];
+    public const MAX_DAY_TEXT = 120;
+    /** Höchstens so viele Hinweise am selben Tag, eigene zuerst */
+    private const MAX_DAYS_SHOWN = 3;
+
     /** Eigene Farben (nur #RRGGBB); weitere Töne werden daraus abgeleitet */
     public const COLOR_DEFAULTS = [
         'base' => '#4C6586',    // Kopfbereich, Verlauf wird abgedunkelt
@@ -47,7 +61,7 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
      * keine Verbindung zu einem Icon-Dienst.
      */
     public const CUSTOM_ICON_DIR = 'icons-custom';
-    private const ICON_NAME = '/^[a-z0-9][a-z0-9-]{0,63}$/';
+    private const ICON_NAME = '/^[a-z0-9][a-z0-9-]{0,63}$/D';
     private const ICON_MAX_BYTES = 32768;
     private const SVG_NS = 'http://www.w3.org/2000/svg';
     private const SVG_VALUE = '/^[#a-zA-Z0-9\s.,()%+\-]*$/D';
@@ -75,6 +89,9 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
         'custom' => '',                                      // "Titel | URL | Icon" je Zeile
         'resume_types' => ['lm', 'lso', 'exc', 'tst', 'sahs'], // Weitermachen: nur diese Typen
         'resume_empty' => 'hint',                            // hint | hide, wenn nichts zum Weitermachen da ist
+        'days_on' => false,                                  // Besondere Tage über dem Datum anzeigen
+        'days' => self::SPECIAL_DAYS,                        // davon mitgelieferte Tage
+        'days_custom' => '',                                 // "TT.MM.[JJJJ] | Text | URL" je Zeile
         'personal' => [],                                    // Persönliche Leiste: 'favourites', 'own'; leer = aus
         'icon_library' => false,                             // vollständige Phosphor-Bibliothek freigeben
     ];
@@ -85,13 +102,27 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     {
         $raw = $this->settings()->get($key, null);
         $value = $raw === null ? null : json_decode($raw, true);
+        if (is_array($value)) {
+            $value = array_filter($value, 'is_scalar'); // Listen und Farben enthalten nur einfache Werte
+        }
         // Fehlender, beschädigter oder im Typ abweichender Wert: Standard
         return $value !== null && gettype($value) === gettype(self::DEFAULTS[$key]) ? $value : self::DEFAULTS[$key];
     }
 
     public function setConf(string $key, mixed $value): void
     {
-        $this->settings()->set($key, json_encode($value));
+        $this->settings()->set($key, self::encode($value));
+    }
+
+    /** ILIAS schneidet Einstellungen ab 4000 Byte ab – der Wert wäre danach unlesbar. Vorher prüfen. */
+    public static function fits(string $value): bool
+    {
+        return strlen(self::encode($value)) < 4000;
+    }
+
+    private static function encode(mixed $value): string
+    {
+        return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     public function isFormal(): bool
@@ -113,8 +144,7 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
      */
     public function confList(string $key, array $allowed): array
     {
-        $stored = $this->conf($key);
-        return array_values(array_intersect($allowed, array_map('strval', is_array($stored) ? $stored : [])));
+        return array_values(array_intersect($allowed, array_map('strval', $this->conf($key))));
     }
 
     /** @return list<array{label:string,href:string,icon:string}> */
@@ -139,6 +169,34 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
             }
         }
         return $bad;
+    }
+
+    /**
+     * Hinweise für den übergebenen Tag (Datum in der Zeitzone des Nutzers); leer, wenn abgeschaltet.
+     * @return list<array{text:string,href:string}>
+     */
+    public function specialDays(DateTimeImmutable $day): array
+    {
+        if (!$this->conf('days_on')) {
+            return [];
+        }
+        $out = [];
+        foreach ($this->parseDays((string) $this->conf('days_custom')) as $line) {
+            if ($line['valid'] && $line['md'] === $day->format('md') && in_array($line['year'], [0, (int) $day->format('Y')], true)) {
+                $out[] = ['text' => $line['text'], 'href' => $line['href']];
+            }
+        }
+        $key = 'd' . $day->format('md');
+        if (in_array($key, $this->confList('days', self::SPECIAL_DAYS), true)) {
+            $out[] = ['text' => sprintf($this->txt('day_today'), $this->txt('day_' . $key)), 'href' => ''];
+        }
+        return array_slice($out, 0, self::MAX_DAYS_SHOWN);
+    }
+
+    /** @return list<int> Zeilennummern mit ungültigem Inhalt */
+    public function invalidDayLines(string $text): array
+    {
+        return array_column(array_filter($this->parseDays($text), fn(array $line): bool => !$line['valid']), 'no');
     }
 
     /**
@@ -430,7 +488,7 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
 
     public static function isHexColor(mixed $v): bool
     {
-        return is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v) === 1;
+        return is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/D', $v) === 1;
     }
 
     /** Kontrastverhältnis nach WCAG 2.x */
@@ -585,7 +643,7 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
     private function parseCustom(string $text): array
     {
         $out = [];
-        foreach (preg_split('/\R/', $text) as $i => $line) {
+        foreach (preg_split('/\r\n|\r|\n/', $text) as $i => $line) {
             if (trim($line) === '') {
                 continue;
             }
@@ -599,6 +657,36 @@ class ilModDashboardPlugin extends ilUserInterfaceHookPlugin
                 'href' => $p[1] ?? '',
                 'icon' => in_array($icon, $this->linkIcons(), true) ? $icon : 'arrow-square-out',
                 'valid' => $p[0] !== '' && self::isSafeUrl($p[1] ?? '') && ($icon === '' || $known),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Eigene Tage: "TT.MM. | Text" jedes Jahr, "TT.MM.JJJJ | Text" einmalig, Adresse als dritter Teil optional.
+     * @return list<array{no:int,md:string,year:int,text:string,href:string,valid:bool}>
+     */
+    private function parseDays(string $text): array
+    {
+        $out = [];
+        foreach (preg_split('/\r\n|\r|\n/', $text) as $i => $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            $p = array_map('trim', explode('|', $line));
+            [$label, $href] = [$p[1] ?? '', $p[2] ?? ''];
+            $is_date = preg_match('/^(\d{1,2})\.(\d{1,2})\.([1-9]\d{3})?$/D', $p[0], $m) === 1;
+            [$d, $mon, $year] = $is_date ? [(int) $m[1], (int) $m[2], (int) ($m[3] ?? 0)] : [0, 0, 0];
+            $out[] = [
+                'no' => $i + 1,
+                'md' => sprintf('%02d%02d', $mon, $d),
+                'year' => $year,
+                'text' => $label,
+                'href' => $href,
+                // Ohne Jahr gilt ein Schaltjahr als Maßstab, damit der 29.02. möglich ist
+                'valid' => $is_date && checkdate($mon, $d, $year ?: 2000) && count($p) <= 3
+                    && $label !== '' && mb_strlen($label) <= self::MAX_DAY_TEXT
+                    && ($href === '' || self::isSafeUrl($href)),
             ];
         }
         return $out;

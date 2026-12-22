@@ -89,6 +89,23 @@ main.il-layout-page-content:has(section.mdash--hide-title) div.il_HeaderInner,
 	margin: 0 0 .375rem;
 	font-size: .9375rem;
 }
+/* Besondere Tage: dunkler unterlegt wie die Frist, damit weiße Schrift auf jeder Kopffarbe lesbar bleibt */
+.mdash__day {
+	display: flex;
+	align-items: flex-start;
+	gap: .5rem;
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 0 .625rem;
+	padding: .25rem .625rem;
+	background: rgba(0, 0, 0, .18);
+	font-size: .875rem;
+	line-height: 1.4;
+}
+.mdash__day > span { min-width: 0; overflow-wrap: anywhere; }
+.mdash__day a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.mdash__day a:hover { color: #fff; text-decoration-thickness: 2px; }
+.mdash .mdash__day a:focus-visible { outline-color: #fff; }
 .mdash__week { margin: .75rem 0 0; font-weight: 600; }
 .mdash__greeting {
 	margin: 0;
