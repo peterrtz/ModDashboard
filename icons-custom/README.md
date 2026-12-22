@@ -11,6 +11,8 @@ wenn der Dateiname gleich ist (z. B. `sun.svg`, `clock-countdown.svg`).
   werden nur Formelemente (`path`, `circle`, `rect`, `g` …) ohne Präfix und Darstellungsattribute
   mit einfachen Werten (Ziffern, Buchstaben, `# . , ( ) % + -`). Skripte, Event-Handler, Links, Text,
   Kommentare, `url(…)` und Farbverläufe entfallen. Ohne `fill`/`stroke` übernimmt das Icon die Textfarbe.
+- Direkt per Adresse sind die Dateien nicht abrufbar: Apache über die `.htaccess` des Plugins, nginx nur
+  mit der Regel aus der README des Plugins (Abschnitt „Sicherheit“).
 - Das Wurzelelement muss `<svg>` heißen (klein geschrieben, ohne Präfix); sonst wird die Datei ignoriert.
 
 **Lizenz beachten:** Legen Sie die Lizenzdatei der verwendeten Icon-Bibliothek mit in diesen

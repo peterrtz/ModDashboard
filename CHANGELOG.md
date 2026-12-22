@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 – 2026-12-22
+
+- **Besondere Tage** (optional, Standard aus): kurzer Hinweis über Tag und Datum, z. B. „Heute ist
+  Weltkindertag“. 31 mitgelieferte Tage (Deutsch/Englisch), einzeln abwählbar; eigene Tage jährlich
+  oder einmalig, auf Wunsch mit Link.
+- **Sicherheit – direkter Aufruf von Icon-Dateien:** SVG-Dateien aus `icons-custom/` ließen sich über
+  ihre Adresse unbereinigt abrufen; ein Skript in einer präparierten Datei wäre dort im Namen der
+  ILIAS-Adresse gelaufen. Voraussetzung: Die Administration hat eine solche Datei selbst abgelegt.
+  Eine `.htaccess` gibt jetzt nur noch das Stylesheet frei; **nginx braucht eine eigene Regel** (README).
+- **Behoben:** Ordner waren unter „Anpassen“ wählbar, erschienen aber nie in der persönlichen Leiste.
+- **Behoben:** Eigene Links mit Buchstaben wie „Å“ oder „х“ wurden mitten im Titel in zwei Zeilen zerlegt.
+- Eigene Links und eigene Tage: zu lange Texte werden mit Meldung abgelehnt. ILIAS schneidet
+  Einstellungen ab 4.000 Zeichen ab, danach wären sie verloren.
+- Robuster: auch verschachtelte beschädigte Einstellungen fallen auf den Standard zurück.
+- Update: `php cli/setup.php build`, danach „Aktualisieren“ und „Sprachen neu laden“.
+
 ## 1.3.1 – 2026-12-03
 
 Sicherheitsupdate. Allen Installationen mit 1.3.0 wird das Update empfohlen.

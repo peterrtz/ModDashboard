@@ -9,7 +9,7 @@ use ILIAS\DI\Container;
 
 /**
  * Setzt einen Willkommensbereich über die Inhalte des Dashboards:
- * Begrüßung, nächste Frist, Weitermachen (angefangene Lernobjekte der gewählten Typen
+ * Hinweis auf besondere Tage, Begrüßung, nächste Frist, Weitermachen (angefangene Lernobjekte der gewählten Typen
  * mit Lernfortschritt), zuletzt angesehen, Schnellzugriffe und – falls freigegeben –
  * die persönliche Leiste (Favoriten, eigene Links).
  *
@@ -76,6 +76,16 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
         $now = new DateTimeImmutable('now', $this->tz);
         $history = $this->history($dic, $lp_global);
         [$resume, $recent] = $this->pick($history, (array) $this->pl->conf('resume_types'), $lp_global);
+
+        // Besondere Tage: dezent über Tag und Datum
+        foreach ($this->pl->specialDays($now) as $day) {
+            $text = $this->esc($day['text']);
+            $tpl->setCurrentBlock('day');
+            $tpl->setVariable('S_ICON', $this->icon('calendar-star'));
+            $tpl->setVariable('S_TEXT', $day['href'] === '' ? $text
+                : '<a href="' . $this->esc($day['href']) . '"' . $this->rel($day['href']) . '>' . $text . '</a>');
+            $tpl->parseCurrentBlock();
+        }
 
         // Begrüßung
         $hour = (int) $now->format('G');
@@ -186,10 +196,7 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
         foreach ($quick as $q) {
             $tpl->setCurrentBlock('quick');
             $tpl->setVariable('Q_HREF', $this->esc($q['href']));
-            // Fremde Adressen (nur eigene Links der Administration): keine Referrer-Weitergabe, kein window.opener
-            $host = parse_url($q['href'], PHP_URL_HOST);
-            $foreign = is_string($host) && strcasecmp($host, (string) parse_url(ILIAS_HTTP_PATH, PHP_URL_HOST)) !== 0;
-            $tpl->setVariable('Q_REL', $foreign ? ' rel="noopener noreferrer"' : '');
+            $tpl->setVariable('Q_REL', $this->rel($q['href']));
             $tpl->setVariable('Q_ICON', $this->icon($q['icon']));
             $tpl->setVariable('Q_LABEL', $this->esc($q['label']));
             $tpl->parseCurrentBlock();
@@ -469,7 +476,7 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
             }
             $obj = ilObject::_lookupObjId($ref);
             $type = ilObject::_lookupType($obj);
-            if ((in_array($type, self::SKIP_TYPES, true) && $type !== 'cat') || !ilModDashboardPlugin::isLinkableType($type)) {
+            if (!ilModDashboardPlugin::isLinkableType($type)) {
                 continue;
             }
             $out[] = [
@@ -520,6 +527,14 @@ class ilModDashboardUIHookGUI extends ilUIHookPluginGUI
         $pattern = $this->lang === 'de' ? $pattern_de : $pattern_other;
         $f = new IntlDateFormatter($this->lang, IntlDateFormatter::NONE, IntlDateFormatter::NONE, $this->tz, null, $pattern);
         return (string) $f->format($ts);
+    }
+
+    /** Fremde Adressen (nur aus der Konfiguration): keine Referrer-Weitergabe, kein window.opener */
+    private function rel(string $href): string
+    {
+        $host = parse_url($href, PHP_URL_HOST);
+        $foreign = is_string($host) && strcasecmp($host, (string) parse_url(ILIAS_HTTP_PATH, PHP_URL_HOST)) !== 0;
+        return $foreign ? ' rel="noopener noreferrer"' : '';
     }
 
     private function t(string $key): string
