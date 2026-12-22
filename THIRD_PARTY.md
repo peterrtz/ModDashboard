@@ -2,7 +2,7 @@
 
 | Bestandteil | Ort | Lizenz | Quelle |
 |---|---|---|---|
-| Phosphor Icons (Stil „regular“), 35 Dateien, unverändert | `icons/*.svg` | MIT, Copyright (c) 2023 Phosphor Icons – Text in `icons/LICENSE-phosphor` | https://github.com/phosphor-icons/core |
+| Phosphor Icons (Stil „regular“), 36 Dateien, unverändert | `icons/*.svg` | MIT, Copyright (c) 2023 Phosphor Icons – Text in `icons/LICENSE-phosphor` | https://github.com/phosphor-icons/core |
 | Phosphor Icons (Stil „regular“), vollständig: 1.512 Dateien aus `@phosphor-icons/core` 2.1.1, unverändert | `icons-phosphor/*.svg` | MIT, wie oben – Text zusätzlich in `icons-phosphor/LICENSE-phosphor` | https://github.com/phosphor-icons/core |
 
 Der Lizenztext liegt unverändert bei den Icons (`icons/LICENSE-phosphor`, `icons-phosphor/LICENSE-phosphor`) und muss bei jeder

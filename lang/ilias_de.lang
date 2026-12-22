@@ -110,3 +110,44 @@ cfg_personal_info#:#Ohne Auswahl gibt es keine persönliche Leiste. Favoriten nu
 msg_save_denied#:#Nicht gespeichert: Dafür fehlt das Schreibrecht auf „Plugins“ in der Administration, oder die Anfrage kam nicht aus dem Formular. Bitte das Formular neu laden und erneut speichern.
 msg_input_invalid#:#Die Eingabe enthält einen Wert außerhalb der Auswahl. Es wurde nichts gespeichert.
 msg_read_only#:#Nur Ansicht: Zum Speichern fehlt das Schreibrecht auf „Plugins“ in der Administration. Die Rollensuche ist ohne Schreibrecht abgeschaltet.
+day_today#:#Heute ist %s
+day_d0124#:#Internationaler Tag der Bildung
+day_d0127#:#Tag des Gedenkens an die Opfer des Nationalsozialismus
+day_d0211#:#Europäischer Tag des Notrufs 112
+day_d0221#:#Internationaler Tag der Muttersprache
+day_d0308#:#Internationaler Frauentag
+day_d0321#:#Internationaler Tag gegen Rassismus
+day_d0407#:#Weltgesundheitstag
+day_d0422#:#Tag der Erde
+day_d0423#:#Welttag des Buches
+day_d0428#:#Welttag für Sicherheit und Gesundheit am Arbeitsplatz
+day_d0503#:#Internationaler Tag der Pressefreiheit
+day_d0509#:#Europatag
+day_d0512#:#Internationaler Tag der Pflegenden
+day_d0523#:#Tag des Grundgesetzes
+day_d0605#:#Weltumwelttag
+day_d0614#:#Weltblutspendetag
+day_d0620#:#Weltflüchtlingstag
+day_d0812#:#Internationaler Tag der Jugend
+day_d0908#:#Weltalphabetisierungstag
+day_d0917#:#Welttag der Patientensicherheit
+day_d0920#:#Weltkindertag
+day_d0921#:#Internationaler Tag des Friedens
+day_d1003#:#Tag der Deutschen Einheit
+day_d1005#:#Welttag der Lehrerinnen und Lehrer
+day_d1010#:#Welttag der seelischen Gesundheit
+day_d1116#:#Internationaler Tag für Toleranz
+day_d1120#:#Internationaler Tag der Kinderrechte
+day_d1125#:#Internationaler Tag gegen Gewalt an Frauen
+day_d1203#:#Internationaler Tag der Menschen mit Behinderungen
+day_d1205#:#Internationaler Tag des Ehrenamtes
+day_d1210#:#Tag der Menschenrechte
+cfg_sec_days#:#Besondere Tage
+cfg_days_on#:#Besondere Tage anzeigen
+cfg_days_on_info#:#Zeigt an ausgewählten Tagen einen kurzen Hinweis über Tag und Datum, z. B. „Heute ist Weltkindertag“. Ausgeschaltet bleiben Auswahl und eigene Tage gespeichert.
+cfg_days#:#Mitgelieferte Tage
+cfg_days_info#:#Abgewählte Tage werden nicht angezeigt.
+cfg_days_custom#:#Eigene Tage
+cfg_days_custom_info#:#Eine Zeile je Tag: Datum | Text | URL (optional). „24.12. | Text“ gilt jedes Jahr, „24.12.2027 | Text“ nur einmal. Der Text erscheint genau so, höchstens %d Zeichen. Je Tag erscheinen bis zu drei Hinweise, eigene zuerst. Für bewegliche Termine (z. B. Ostern) das Datum mit Jahr eintragen.
+cfg_days_invalid#:#Ungültige Zeile(n): %s. Format: TT.MM. | Text | URL oder TT.MM.JJJJ | Text | URL
+cfg_too_long#:#Der Text ist zu lang zum Speichern (Grenze: knapp 4.000 Zeichen). Bitte kürzen, z. B. vergangene Tage entfernen.

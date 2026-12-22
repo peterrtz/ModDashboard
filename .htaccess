@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Peter Reichartz
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Der Plugin-Ordner liegt unter public/. Der Browser braucht daraus nur das Stylesheet; alles andere
+# (Klassen, Vorlagen, Icons) liest das Plugin selbst. Ohne Sperre wäre z. B. eine SVG-Datei aus
+# icons-custom/ direkt und damit unbereinigt abrufbar. nginx: siehe README, Abschnitt „Sicherheit“.
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteRule !^css/[a-z]+\.css$ - [F]
+</IfModule>

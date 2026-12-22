@@ -110,3 +110,44 @@ cfg_personal_info#:#Without a selection there is no personal bar. Only offer fav
 msg_save_denied#:#Not saved: write permission on “Plugins” in the administration is missing, or the request did not come from the form. Please reload the form and save again.
 msg_input_invalid#:#The input contains a value outside the offered choices. Nothing was saved.
 msg_read_only#:#View only: write permission on “Plugins” in the administration is required to save. The role search is switched off without write permission.
+day_today#:#Today is %s
+day_d0124#:#International Day of Education
+day_d0127#:#International Holocaust Remembrance Day
+day_d0211#:#European 112 Day
+day_d0221#:#International Mother Language Day
+day_d0308#:#International Women's Day
+day_d0321#:#International Day for the Elimination of Racial Discrimination
+day_d0407#:#World Health Day
+day_d0422#:#Earth Day
+day_d0423#:#World Book Day
+day_d0428#:#World Day for Safety and Health at Work
+day_d0503#:#World Press Freedom Day
+day_d0509#:#Europe Day
+day_d0512#:#International Nurses Day
+day_d0523#:#German Constitution Day
+day_d0605#:#World Environment Day
+day_d0614#:#World Blood Donor Day
+day_d0620#:#World Refugee Day
+day_d0812#:#International Youth Day
+day_d0908#:#International Literacy Day
+day_d0917#:#World Patient Safety Day
+day_d0920#:#Children's Day in Germany
+day_d0921#:#International Day of Peace
+day_d1003#:#Day of German Unity
+day_d1005#:#World Teachers' Day
+day_d1010#:#World Mental Health Day
+day_d1116#:#International Day for Tolerance
+day_d1120#:#World Children's Day
+day_d1125#:#International Day for the Elimination of Violence against Women
+day_d1203#:#International Day of Persons with Disabilities
+day_d1205#:#International Volunteer Day
+day_d1210#:#Human Rights Day
+cfg_sec_days#:#Special days
+cfg_days_on#:#Show special days
+cfg_days_on_info#:#Shows a short note above the date on selected days, e.g. “Today is Human Rights Day”. When switched off, the selection and your own days stay saved.
+cfg_days#:#Included days
+cfg_days_info#:#Deselected days are not shown.
+cfg_days_custom#:#Own days
+cfg_days_custom_info#:#One line per day: date | text | URL (optional). “24.12. | Text” applies every year, “24.12.2027 | Text” only once (day.month.year). The text is shown exactly as entered, at most %d characters. Up to three notes are shown per day, own days first. For movable dates (e.g. Easter) enter the date with the year.
+cfg_days_invalid#:#Invalid line(s): %s. Format: DD.MM. | Text | URL or DD.MM.YYYY | Text | URL
+cfg_too_long#:#The text is too long to be saved (limit: just under 4,000 characters). Please shorten it, e.g. remove past days.
